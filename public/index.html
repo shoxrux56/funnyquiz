@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Funny AI Quiz — Yaratish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css"/>
+<style>
+/* Enhancements for "Yangi savol qo'shish" block */
+#addQuestionCard{ display:flex; flex-direction:column; gap:20px; }
+#dropzone{
+  min-height:250px;
+  display:flex; align-items:center; justify-content:center;
+  padding:12px; border-radius:10px; border:1px dashed rgba(255,255,255,0.06);
+  background:rgba(255,255,255,0.02); position:relative; overflow:hidden;
+}
+#dropzone .dz-inner{ text-align:center; pointer-events:none; }
+.img-preview{ display:block; max-width:100%; max-height:240px; width:auto; height:auto; margin:0 auto; object-fit:contain; }
+.remove-img{ position:absolute; top:12px; right:12px; z-index:5; display:inline-flex; }
+#optionsWrap{ display:flex; flex-direction:column; gap:12px; }
+.opt-row{ display:flex; gap:12px; align-items:center; }
+.opt-row .opt-input{ flex:1; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:rgba(255,255,255,0.03); }
+.opt-row .opt-radio{ width:20px; height:20px; accent-color:#b44fff; }
+.opt-help{ font-size:0.85rem; color:var(--text-muted); margin-top:6px; }
+@media (max-width:480px){ #dropzone{ min-height:220px; padding:10px; } .img-preview{ max-height:180px; } .opt-row{ gap:10px; } }
+</style>
+</head>
+<body>
+
+<!-- Ambient background -->
+<div class="bg-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="app">
+
+  <!-- ══ Header ══ -->
+  <header class="site-header">
+    <div class="logo">⚡ FunnyQuiz</div>
+    <p class="header-sub">AI yordamida kulgili viktorina yarating va do'stlaringizga ulashing</p>
+  </header>
+
+  <!-- ══ Mavzu ══ -->
+  <section class="topic-section card">
+    <label class="field-label">📌 Viktorina mavzusi</label>
+    <input
+      id="topicInput"
+      type="text"
+      class="neon-input"
+      placeholder="Masalan: O'zbekiston tarixi, Python dasturlash, Matematika…"
+      autocomplete="off"
+    />
+
+    <!-- Savollar soni tanlash -->
+    <div class="count-row">
+      <label class="field-label" style="margin:0">Savollar soni:</label>
+      <div class="count-btns">
+        <button class="count-btn active" data-count="10">10</button>
+        <button class="count-btn" data-count="20">20</button>
+        <button class="count-btn" data-count="30">30</button>
+      </div>
+    </div>
+
+    <!-- Hazil darajasi (Humor Level) -->
+    <div class="count-row humor-row">
+      <label class="field-label" style="margin:0">Hazil darajasi:</label>
+      <div class="count-btns humor-btns">
+        <button class="count-btn humor-btn" data-humor="serious"  title="Akademik, rasmiy ohang">🎓 Jiddiy</button>
+        <button class="count-btn humor-btn active" data-humor="balanced" title="Qiziqarli va bilimli">⚖️ Aralash</button>
+        <button class="count-btn humor-btn humor-savage" data-humor="savage"   title="Ayovsiz kulgili piching">🔥 Vahshiy</button>
+      </div>
+    </div>
+
+    <!-- Vision / OCR rasm (ixtiyoriy) -->
+    <div class="count-row vision-row">
+      <label class="field-label" style="margin:0">📸 Rasm (OCR):</label>
+      <label class="vision-upload-btn" id="visionUploadLabel" title="Rasm yuklab, uning asosida savollar tuzing">
+        <input type="file" id="visionFileInput" accept="image/*" hidden/>
+        <span id="visionBtnText">🖼 Rasm yuklash</span>
+      </label>
+      <button class="vision-clear-btn" id="visionClearBtn" hidden>✕</button>
+    </div>
+    <div id="visionPreviewWrap" style="display:none;margin-top:.5rem">
+      <img id="visionPreviewImg" style="max-height:100px;border-radius:8px;border:1px solid var(--border-cyan);object-fit:cover"/>
+    </div>
+
+    <!-- Bulk generate button -->
+    <button class="btn-bulk-generate" id="bulkGenerateBtn">
+      <span class="btn-icon">🚀</span>
+      <span id="bulkGenerateTxt">Mavzu bo'yicha savollar yaratish</span>
+    </button>
+  </section>
+
+  <!-- Divider -->
+  <div class="or-divider"><span>yoki yakka savol qo'shing</span></div>
+
+  <!-- ══ Savol qo'shish ══ -->
+  <section class="builder-section">
+
+    <div class="card" id="addQuestionCard">
+      <div class="card-title">➕ Yangi savol qo'shish</div>
+
+      <label class="field-label">Savol matni</label>
+      <textarea
+        id="questionInput"
+        class="neon-input"
+        rows="3"
+        placeholder="Savolingizni yozing…"
+      ></textarea>
+
+      <!-- Drag-and-drop rasm yuklash -->
+      <label class="field-label mt">🖼 Rasm (ixtiyoriy)</label>
+      <div class="dropzone" id="dropzone">
+        <div class="dz-inner">
+          <span class="dz-icon">🖼️</span>
+          <span class="dz-text">Rasmni shu yerga tashlang yoki bosing</span>
+          <span class="dz-hint">PNG, JPG, GIF, WEBP · Max 5 MB</span>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" hidden/>
+        <img id="imagePreview" class="img-preview" alt="" hidden/>
+        <button class="remove-img" id="removeImg" hidden>✕ O'chirish</button>
+      </div>
+
+      <!-- Generate button — pulse animation -->
+      <button class="btn-generate" id="generateBtn">
+        <span class="btn-icon">✨</span>
+        <span id="generateBtnText">AI bilan variantlar yaratish</span>
+      </button>
+    </div>
+
+    <!-- Savollar ro'yxati shu yerga qo'shiladi -->
+    <div id="questionsList"></div>
+
+  </section>
+
+  <!-- ══ Finalize bar ══ -->
+  <div class="finalize-bar" id="finalizeBar" hidden>
+    <span id="qCount">0 ta savol tayyor</span>
+    <button class="btn-finalize" id="finalizeBtn">🚀 Tayyor — Saqlash</button>
+  </div>
+
+  <!-- ══ Share Modal ══ -->
+  <div class="modal-overlay" id="shareModal" hidden>
+    <div class="modal-card">
+      <div class="modal-emoji">🎉</div>
+      <h2 class="modal-title">Quiz tayyor!</h2>
+      <p class="modal-sub">Quyidagi linkni do'stlaringizga yuboring</p>
+
+      <div class="share-link-box">
+        <span id="shareLink" class="share-link-text"></span>
+        <button class="btn-copy" id="copyBtn">📋 Nusxa</button>
+      </div>
+      <div class="copy-feedback" id="copyFeedback">✅ Clipboard'ga nusxalandi!</div>
+
+      <a id="openQuizBtn" class="btn-open" target="_blank" rel="noopener">
+        Quiz'ni ochish →
+      </a>
+      <button class="btn-new" id="newQuizBtn">✨ Yangi quiz yaratish</button>
+    </div>
+  </div>
+
+</div><!-- /.app -->
+
+<script src="app.js"></script>
+<!-- Telegram Web Apps support (optional) -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<script>
+// Enhanced question builder: image preview, radio correct-index, upload+submit and Telegram WebApp support
+document.addEventListener('DOMContentLoaded', () => {
+  const addCard = document.getElementById('addQuestionCard');
+  const questionInput = document.getElementById('questionInput');
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const imagePreview = document.getElementById('imagePreview');
+  const removeImgBtn = document.getElementById('removeImg');
+  const generateBtn = document.getElementById('generateBtn');
+  const questionsList = document.getElementById('questionsList');
+
+  // Telegram WebApp user (if opened inside Telegram)
+  let telegramUser = null;
+  try {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      telegramUser = tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+      // Optionally display name somewhere or use as default player name when saving
+      if (telegramUser && telegramUser.first_name) {
+        console.log('Telegram user:', telegramUser.first_name);
+      }
+    }
+  } catch (e) { /* ignore if not in Telegram */ }
+
+  // Humorous placeholder
+  const funPlaceholder = "Miyangiz kabi bo'sh turibdi... Biror savol yozing, iltimos.";
+  questionInput.placeholder = funPlaceholder;
+  questionInput.addEventListener('focus', () => { if (questionInput.value.trim()==='') questionInput.placeholder=''; });
+  questionInput.addEventListener('blur', () => { if (questionInput.value.trim()==='') questionInput.placeholder=funPlaceholder; });
+
+  // Build options UI dynamically (4 options with radio)
+  const optionsWrap = document.createElement('div'); optionsWrap.id='optionsWrap';
+  const letters = ['A','B','C','D'];
+  for (let i=0;i<4;i++){
+    const row = document.createElement('div'); row.className='opt-row';
+    row.innerHTML = `\n      <input class="opt-radio" type="radio" name="correctOption" value="${i}" id="optRadio${i}" ${i===0? 'checked' : ''}/>\n      <input class="opt-input" type="text" placeholder="Variant ${letters[i]}" data-index="${i}" />\n    `;
+    optionsWrap.appendChild(row);
+  }
+  const optHelp = document.createElement('div'); optHelp.className='opt-help'; optHelp.textContent = "To'g'ri javobni belgilash uchun dumaloq tugmani bosing (radio). Variantlar kamida 2 ta bo'lishi kerak.";
+  optionsWrap.appendChild(optHelp);
+  questionInput.parentNode.insertBefore(optionsWrap, questionInput.nextSibling);
+
+  // Dropzone / File handlers
+  let currentFile = null;
+  function showPreview(file){ if(!file) return; imagePreview.src = URL.createObjectURL(file); imagePreview.hidden=false; removeImgBtn.hidden=false; currentFile = file; }
+  fileInput.addEventListener('change', (e) => { const f = e.target.files[0]; if (f) showPreview(f); });
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('dragover', (e)=>{ e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', ()=> dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e)=>{ e.preventDefault(); dropzone.classList.remove('dragover'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { fileInput.files = e.dataTransfer.files; showPreview(f); } });
+  removeImgBtn.addEventListener('click', (e)=>{ e.preventDefault(); imagePreview.src=''; imagePreview.hidden=true; removeImgBtn.hidden=true; fileInput.value=''; currentFile=null; });
+
+  // Upload image helper (returns path or null)
+  async function uploadImageIfNeeded(){ if (!currentFile) return null; try{ const fd = new FormData(); fd.append('image', currentFile); const res = await fetch('/api/upload', { method:'POST', body: fd }); if(!res.ok) throw new Error('Image upload failed'); const j = await res.json(); return j.url; } catch(e){ console.error('Image upload error', e); return null; } }
+
+  function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  async function collectQuestionPayload(){
+    const question_text = questionInput.value.trim();
+    const optionInputs = optionsWrap.querySelectorAll('.opt-input');
+    const options = [];
+    optionInputs.forEach(inp => { const v = inp.value.trim(); if (v !== '') options.push(v); });
+    const checked = optionsWrap.querySelector('input[name="correctOption"]:checked');
+    const correct_index = checked ? parseInt(checked.value,10) : 0;
+    if (!question_text) { alert('Savol matni bo\'sh bo\'lmasligi kerak.'); return null; }
+    if (options.length < 2) { alert('Iltimos, kamida 2 ta variant kiriting.'); return null; }
+    if (correct_index >= options.length) { alert('To\'g\'ri javob indeksi variantlar soniga mos kelmadi. Iltimos tekshiring.'); return null; }
+    return { question_text, options, correct_index };
+  }
+
+  // Append preview locally
+  function appendLocalQuestionPreview(q, image_path){
+    const div = document.createElement('div'); div.className='card'; div.style.marginTop='12px';
+    div.innerHTML = `<strong>${escapeHtml(q.question_text)}</strong>\n      <div style="margin-top:8px">${q.options.map((o,i)=>`<div>${i+1}. ${escapeHtml(o)} ${i===q.correct_index?'<em>(toʻgʻri)</em>':''}</div>`).join('')}</div>`;
+    if (image_path) { const im = document.createElement('img'); im.src = image_path; im.style.maxWidth='100%'; im.style.marginTop='8px'; im.style.objectFit='contain'; div.appendChild(im); }
+    questionsList.appendChild(div);
+  }
+
+  function appendSavedQuestionItem(saved){
+    const div = document.createElement('div'); div.className='card'; div.style.marginTop='12px';
+    div.innerHTML = `<strong>${escapeHtml(saved.question_text)}</strong>\n      <div style="margin-top:8px">${(saved.options||[]).map((o,i)=>`<div>${i+1}. ${escapeHtml(o)} ${o===saved.correct_answer?'<em>(toʻgʻri)</em>':''}</div>`).join('')}</div>`;
+    if (saved.image_path) { const im = document.createElement('img'); im.src = saved.image_path; im.style.maxWidth='100%'; im.style.marginTop='8px'; im.style.objectFit='contain'; div.appendChild(im); }
+    questionsList.appendChild(div);
+  }
+
+  function clearQuestionForm(){ questionInput.value=''; optionsWrap.querySelectorAll('.opt-input').forEach((inp,i)=> inp.value=''); optionsWrap.querySelector('input[name="correctOption"]:checked').checked = true; removeImgBtn.click(); }
+
+  // Click handler for generateBtn
+  generateBtn.addEventListener('click', async () => {
+    const payload = await collectQuestionPayload(); if (!payload) return;
+    const image_path = await uploadImageIfNeeded();
+
+    const bodyData = {
+      question_text: payload.question_text,
+      options: payload.options,
+      correct_answer: payload.options[payload.correct_index],
+      correct_index: payload.correct_index,
+      roast_comment: null,
+      explanation: null,
+      source_user: telegramUser ? { id: telegramUser.id, name: telegramUser.first_name } : null
+    };
+
+    const quizId = window.currentQuizId || null;
+    if (!quizId) {
+      appendLocalQuestionPreview(bodyData, image_path);
+      showToast("Savol mahalliy sahifaga qo' shildi. Quizni yaratgandan keyin saqlang.");
+      clearQuestionForm();
+      return;
+    }
+
+    try {
+      // If image was uploaded via /api/upload, include image_path in JSON payload
+      if (image_path) bodyData.image_path = image_path;
+      const res = await fetch('/api/quizzes/' + quizId + '/questions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyData)
+      });
+      if (!res.ok) { const err = await res.json().catch(()=>({error:'Server xatosi'})); throw new Error(err.error || 'Server xatosi'); }
+      const saved = await res.json(); appendSavedQuestionItem(saved); showToast('Savol serverga saqlandi ✅'); clearQuestionForm();
+    } catch (e) { console.error('Save question error', e); showToast('Savol saqlanmadi: ' + (e.message||'xato'), 3000); }
+  });
+
+  // small toast
+  function showToast(msg, dur=2000){ const t = document.createElement('div'); t.className='qtoast'; t.textContent=msg; Object.assign(t.style,{position:'fixed',bottom:'90px',left:'50%',transform:'translateX(-50%) translateY(10px)',background:'rgba(12,12,24,.97)',color:'#fff',padding:'.6rem 1rem',borderRadius:'8px',zIndex:99999,opacity:0,transition:'opacity .18s, transform .18s'}); document.body.appendChild(t); requestAnimationFrame(()=>{ t.style.opacity='1'; t.style.transform='translateX(-50%) translateY(0)'; }); setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(-50%) translateY(10px)'; setTimeout(()=>t.remove(),220); }, dur); }
+});
+</script>
+</body>
+</html>
